@@ -17,8 +17,9 @@ and a list of realistic injected bugs that the regression has to catch.
 | [**SPI**](spi) master | cocotb slave model + protocol checker, all 4 modes, MSB/LSB first | 3 | 33 bins incl. mode x bit order x divider | 7 / 7 |
 | [**I2C**](i2c) controller | cocotb target model + bus monitor checking UM10204 timing, clock stretching, **multi-master arbitration** | 6 | 29 bins incl. kind x burst length | 9 / 9 |
 | [**Dual-clock FIFO**](async_fifo) (CDC) | jitter clocks, flag-safety and Gray-code checkers **+ multi-clock formal proof** over every clock-edge ordering | 5 + BMC + k-induction + 3 covers | 17 bins incl. clock ratio x full/empty | 11 / 11 |
+| [**RISC-V machine timer**](mtimer) (CLINT-style, **SystemVerilog**) | cycle-exact model checking every pin every clock, reused APB VIP **+ formal proof** | 8 + BMC + k-induction + 3 covers | 42 bins incl. writes on the carry cycle | 10 / 10 |
 
-**Mutation score: 56 / 56 (100%).** See [docs/MUTATION_REPORT.md](docs/MUTATION_REPORT.md).
+**Mutation score: 66 / 66 (100%).** See [docs/MUTATION_REPORT.md](docs/MUTATION_REPORT.md).
 How the flow works, step by step: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
 ## Why mutation testing
@@ -55,15 +56,19 @@ Things this found while building the repo:
   down from 0 instead of up reaches 8 after the same eight steps).
 * The same round also showed which tests carry the weight: in APB and SPI the constrained-random test
   alone catches every bug the whole suite catches, while the directed tests document the spec cases.
+* The RISC-V timer (30 Nov 2026) first caught 8 of its 10 hand-written bugs, with 100% coverage. The two
+  misses were real testbench holes: nothing ever wrote the high time word in the cycle the low word carried,
+  and one test overwrote a wrong byte before reading it. Both are fixed; details in [mtimer](mtimer).
+  Coverage said done; planted bugs said not yet.
 * Two mutants turned out to be *equivalent* (no observable difference for any legal stimulus) and were replaced, which is
   itself a useful review of the design.
 
 ## Repository layout
 
 ```
-<block>/rtl/        design under test (Verilog-2005, lint-clean with verilator -Wall)
+<block>/rtl/        design under test (Verilog-2005, or SystemVerilog for mtimer; lint-clean with verilator -Wall)
 <block>/tb/         cocotb VIP + tests + Makefile
-<block>/formal/     Yosys/SMT formal setup (fifo, axi4lite, async_fifo); properties live in the RTL under `ifdef FORMAL
+<block>/formal/     Yosys/SMT formal setup (fifo, axi4lite, async_fifo, mtimer); properties live in the RTL under `ifdef FORMAL
 <block>/mutants.txt injected-bug list for tools/mutate.py
 tools/mutate.py     mutation-testing driver
 docs/               methodology and generated reports

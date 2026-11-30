@@ -8,14 +8,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y verilator
       - name: verilator -Wall on every RTL block
-        run: for f in */rtl/*.v; do echo "== $f"; verilator --lint-only -Wall "$f"; done
+        run: for f in */rtl/*.v */rtl/*.sv; do echo "== $f"; verilator --lint-only -Wall "$f"; done
 
   sim:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        block: [apb, axi4lite, uart, spi, i2c, async_fifo]
+        block: [apb, axi4lite, uart, spi, i2c, async_fifo, mtimer]
         seed: [1, 2, random]
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +46,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        block: [fifo, axi4lite, async_fifo]
+        block: [fifo, axi4lite, async_fifo, mtimer]
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y yosys z3
