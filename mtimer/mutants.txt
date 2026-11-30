@@ -1,0 +1,11 @@
+# id | bug injected | text in RTL | replacement      (\n = newline)
+cmp_late     | MTIP one tick late (> instead of >=)                    | (mtime >= mtimecmp);                        | (mtime > mtimecmp);
+cmp_signed   | signed 64-bit compare                                   | (mtime >= mtimecmp);                        | ($signed(mtime) >= $signed(mtimecmp));
+carry_lost   | low word wraps without carrying into the high word      | tick ? mtime + 64'd1 : mtime                | tick ? {mtime[63:32], mtime[31:0] + 32'd1} : mtime
+tick_lost_lo | a tick on the cycle of a MTIME_LO write is lost         | mtime[31:0]  <= merge(time_next[31:0],      | mtime[31:0]  <= merge(mtime[31:0],
+tick_lost_hi | a carry on the cycle of a MTIME_HI write is lost        | mtime[63:32] <= merge(time_next[63:32],     | mtime[63:32] <= merge(mtime[63:32],
+cmp_reset_0  | MTIMECMP resets to 0, so MTIP is pending after reset    | mtimecmp <= '1;                             | mtimecmp <= '0;
+msip_strb    | MSIP written even when PSTRB[0] is 0                    | sel == R_MSIP && pstrb[0]) msip_q           | sel == R_MSIP) msip_q
+cmp_hi_strb  | PSTRB ignored on MTIMECMP_HI writes                     | merge(mtimecmp[63:32], pwdata, pstrb)       | pwdata
+addr_alias   | decoder ignores PADDR[1:0], unaligned accesses alias    | case (paddr)                                | case ({paddr[15:2], 2'b00})
+rdata_leak   | PRDATA driven during writes and error responses         | if (rd) begin                               | if (access) begin

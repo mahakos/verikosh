@@ -30,6 +30,8 @@ BLOCKS = {
     "i2c":      ("i2c/rtl/i2c_master.v",        [("sim", "i2c/tb", [])]),
     "async_fifo": ("async_fifo/rtl/async_fifo.v", [("sim", "async_fifo/tb", []),
                                                    ("formal", "async_fifo/formal", ["bmc", "prove", "cover"])]),
+    "mtimer":   ("mtimer/rtl/riscv_mtimer.sv",  [("sim", "mtimer/tb", []),
+                                                 ("formal", "mtimer/formal", ["bmc", "prove", "cover"])]),
 }
 TIMEOUT = 300
 
