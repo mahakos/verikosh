@@ -15,11 +15,11 @@ and a list of realistic injected bugs that the regression has to catch.
 | [**Sync FIFO**](fifo) | **formal only**: full proof by k-induction, incl. data integrity | BMC + k-induction + 3 covers | n/a | 5 / 5 |
 | [**UART**](uart) transceiver | cocotb VIP: parity, framing, BREAK, glitches, ±2% baud skew | 4 | 37 bins | 8 / 8 |
 | [**SPI**](spi) master | cocotb slave model + protocol checker, all 4 modes, MSB/LSB first | 3 | 33 bins incl. mode x bit order x divider | 7 / 7 |
-| [**I2C**](i2c) controller | cocotb target model + bus monitor checking UM10204 timing, clock stretching, **multi-master arbitration** | 6 | 29 bins incl. kind x burst length | 9 / 9 |
+| [**I2C**](i2c) controller | cocotb target model + bus monitor checking UM10204 timing, clock stretching, **multi-master arbitration** | 8 | 29 bins incl. kind x burst length | 11 / 11 |
 | [**Dual-clock FIFO**](async_fifo) (CDC) | jitter clocks, flag-safety and Gray-code checkers **+ multi-clock formal proof** over every clock-edge ordering | 5 + BMC + k-induction + 3 covers | 17 bins incl. clock ratio x full/empty | 11 / 11 |
 | [**RISC-V machine timer**](mtimer) (CLINT-style, **SystemVerilog**) | cycle-exact model checking every pin every clock, reused APB VIP **+ formal proof** | 8 + BMC + k-induction + 3 covers | 42 bins incl. writes on the carry cycle | 10 / 10 |
 
-**Mutation score: 66 / 66 (100%).** See [docs/MUTATION_REPORT.md](docs/MUTATION_REPORT.md).
+**Mutation score: 68 / 68 (100%).** See [docs/MUTATION_REPORT.md](docs/MUTATION_REPORT.md).
 How the flow works, step by step: [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 
 ## Why mutation testing
@@ -60,6 +60,15 @@ Things this found while building the repo:
   misses were real testbench holes: nothing ever wrote the high time word in the cycle the low word carried,
   and one test overwrote a wrong byte before reading it. Both are fixed; details in [mtimer](mtimer).
   Coverage said done; planted bugs said not yet.
+* A fourth generated-bug round (6 Dec 2026, 726 generated bugs over all seven simulated blocks, 99.3% caught)
+  found one more real hole, in the I2C controller: the bus monitor checks SCL timing against the UM10204
+  minimums only, so a controller whose SCL quarter period is one or two clocks too long (a slower bus than
+  `div` asks for) still passed every test. A new test, `scl_period_exact`, measures every SCL low and high
+  phase of a byte for three dividers and expects exactly 2*div clocks (plus the fixed 2-clock synchroniser
+  delay on the high phase). Both bugs are now hand-written mutants (`slow_quarter`, `quarter_obo`) and are caught.
+  With the new test, 723 of the 726 are caught (99.6%). The same 3 as in the third round are left and
+  are not testbench holes (two change nothing visible on the pins; one in the dual-clock FIFO only
+  matters in the two cycles after reset, when the FIFO cannot be full).
 * Two mutants turned out to be *equivalent* (no observable difference for any legal stimulus) and were replaced, which is
   itself a useful review of the design.
 
