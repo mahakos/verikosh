@@ -72,6 +72,16 @@ Things this found while building the repo:
 * Two mutants turned out to be *equivalent* (no observable difference for any legal stimulus) and were replaced, which is
   itself a useful review of the design.
 
+## Grade your own testbench: BugSeed
+
+The automatic rounds above are run with [BugSeed](https://mahakos.github.io/mahakosh.github.io/bugseed.html),
+Neesil's testbench grader. It plants realistic bugs in **VHDL, Verilog or SystemVerilog** RTL, reruns your own
+tests on each, and writes a test for every bug they miss (a Verilog or cocotb test, or a self-checking VHDL
+testbench checked in GHDL). It runs fully offline with no network access. BugSeed 0.9 is a free download for
+research, academic and personal use, with a free evaluation licence for government and company labs on written
+request. BugSeed itself is not open source and is not part of this repository; `tools/mutate.py` here is the
+small hand-written-mutant driver, Apache-2.0 like the rest of the repo.
+
 ## Repository layout
 
 ```
