@@ -25,6 +25,7 @@ The testbench top `tb/i2c_tb_top.v` builds the wired-AND bus: the controller, th
 |---|---|---|
 | Idle bus after reset, commands without the bus are dropped | lines stay high, monitor sees nothing | `reset_idle` |
 | Standard-mode timing (100 kHz) | monitor against the UM10204 table, 300 ns target hold time | `standard_mode_timing` |
+| Exact SCL clock (not just the minimums) | every SCL low phase of a byte is 2*div clocks, every high phase 2*div + 2 (synchroniser), for three dividers | `scl_period_exact` |
 | Exact bus sequence for write, combined read, current-address read | monitor tokens compared with the expected sequence | `directed` |
 | Address NACK and data NACK reported, write stops after a NACK | controller flags + target memory | `directed`, `constrained_random` |
 | Clock stretching on every bit | target stretches every SCL low phase, data and timing still correct | `clock_stretching` |
@@ -36,9 +37,10 @@ ACK/NACK, data NACK, stretching per kind, data classes for written and read byte
 
 ## Bugs it catches
 
-9 injected bugs, all caught (see [../docs/MUTATION_REPORT.md](../docs/MUTATION_REPORT.md)), among them: clock
+11 injected bugs, all caught (see [../docs/MUTATION_REPORT.md](../docs/MUTATION_REPORT.md)), among them: clock
 stretching ignored, arbitration not detected, arbitration lost but not reported, START hold time or STOP setup time
-one quarter short, and SDA levels before STOP and repeated START swapped.
+one quarter short, SDA levels before STOP and repeated START swapped, and an SCL quarter period one or two
+clocks too long (a slower bus that still meets every UM10204 minimum; found by a generated-bug round).
 
 ```bash
 make -C tb            # SEED=1234 make -C tb

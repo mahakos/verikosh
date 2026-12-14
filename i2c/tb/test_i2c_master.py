@@ -333,3 +333,41 @@ async def constrained_random(dut):
     assert errors == 0 and env.mon.violations == 0
     assert env.target.mem == env.mirror, "target memory differs from the scoreboard mirror"
     assert pct == 100.0, f"coverage holes: {miss}"
+
+
+@cocotb.test()
+async def scl_period_exact(dut):
+    """The SCL clock of a byte is cycle-exact, not just inside the UM10204 minimums: with no clock
+    stretching, every SCL low and high phase of the 9 bit clocks lasts the documented 2*div clocks
+    (plus the fixed 2-clock synchroniser delay before the high phase starts counting)."""
+    env = await Env(dut, div=3).start()
+    for div in Coverage.DIVS:
+        env.set_div(div)
+        await env.cmd(START)
+        phases = []
+
+        async def measure():
+            await RisingEdge(dut.cmd_valid)
+            await FallingEdge(dut.cmd_valid)
+            level, n = int(dut.scl.value), 0
+            while len(phases) < 18:
+                await RisingEdge(dut.clk)
+                await ReadOnly()
+                n += 1
+                if int(dut.scl.value) != level:
+                    phases.append((level, n))
+                    level, n = int(dut.scl.value), 0
+
+        t = cocotb.start_soon(measure())
+        await env.cmd(WRITE, ADDR << 1)
+        await t
+        lows = [n for lvl, n in phases[1:] if lvl == 0]      # first low phase is the hold after START
+        highs = [n for lvl, n in phases if lvl == 1]
+        dut._log.info(f"div={div}: SCL low {lows}, high {highs}")
+        assert lows and all(n == 2 * div for n in lows), \
+            f"div={div}: SCL low phases {lows} clocks, expected {2 * div} each"
+        assert highs and all(n == 2 * div + 2 for n in highs), \
+            f"div={div}: SCL high phases {highs} clocks, expected {2 * div} + 2 (synchroniser) each"
+        await env.cmd(STOP)
+        await ClockCycles(dut.clk, 4 * div)
+    assert env.mon.violations == 0
